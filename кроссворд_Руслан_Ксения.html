@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кроссворд — Руслан & Ксения</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #1a1208;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(180,140,60,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(180,100,80,0.1) 0%, transparent 60%);
+    min-height: 100vh;
+    font-family: 'Montserrat', sans-serif;
+    color: #f5e6c8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 10px 40px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  header .subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: #c9a84c;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.8rem;
+    font-weight: 600;
+    color: #f0d080;
+    letter-spacing: 3px;
+    text-shadow: 0 0 30px rgba(200,160,60,0.4);
+  }
+  header .hearts { font-size: 1.4rem; color: #e8a0a0; margin-top: 4px; }
+
+  .main-wrap {
+    display: flex;
+    gap: 32px;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 1400px;
+    justify-content: center;
+  }
+
+  /* ─── GRID ─── */
+  #grid-container {
+    flex-shrink: 0;
+  }
+
+  #crossword-grid {
+    border-collapse: collapse;
+    background: transparent;
+  }
+
+  #crossword-grid td {
+    width: 52px;
+    height: 52px;
+    text-align: center;
+    vertical-align: middle;
+    position: relative;
+    font-size: 0;
+  }
+
+  #crossword-grid td.empty {
+    background: transparent;
+    border: none;
+  }
+
+  #crossword-grid td.cell {
+    background: rgba(245, 230, 195, 0.07);
+    border: 1px solid rgba(180, 140, 60, 0.35);
+    transition: background 0.3s;
+  }
+
+  td.cell .num {
+    position: absolute;
+    top: 3px; left: 4px;
+    font-size: 10px;
+    font-family: 'Montserrat', sans-serif;
+    color: #c9a84c;
+    font-weight: 600;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  td.cell .letter {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: #f0d080;
+    opacity: 0;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    transform: scale(0.5);
+    display: inline-block;
+  }
+
+  td.cell.revealed .letter {
+    opacity: 1;
+    transform: scale(1);
+  }
+  td.cell.revealed {
+    background: rgba(180,140,60,0.12);
+  }
+  td.cell.highlight {
+    background: rgba(180,140,60,0.25) !important;
+    border-color: rgba(200,160,60,0.7) !important;
+  }
+
+  /* ─── CLUES ─── */
+  .clues-panel {
+    flex: 0 0 360px;
+    max-width: 360px;
+  }
+
+  .clues-section {
+    margin-bottom: 20px;
+  }
+  .clues-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    color: #c9a84c;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(180,140,60,0.3);
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+  }
+
+  .clue-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 12px;
+    margin-bottom: 5px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+  }
+  .clue-item:hover {
+    background: rgba(180,140,60,0.1);
+    border-color: rgba(180,140,60,0.25);
+  }
+  .clue-item.active {
+    background: rgba(180,140,60,0.18);
+    border-color: rgba(180,140,60,0.5);
+  }
+  .clue-item.done {
+    opacity: 0.55;
+  }
+  .clue-num {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #c9a84c;
+    min-width: 22px;
+    padding-top: 1px;
+  }
+  .clue-text {
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #f5e6c8;
+    font-weight: 300;
+  }
+  .clue-item.done .clue-text {
+    text-decoration: line-through;
+    color: #a09070;
+  }
+  .clue-direction {
+    font-size: 0.65rem;
+    color: #c9a84c;
+    text-transform: uppercase;
+    margin-left: 4px;
+    opacity: 0.7;
+  }
+
+  /* ─── CONTROLS ─── */
+  .controls {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn {
+    padding: 10px 22px;
+    border-radius: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.25s;
+    font-weight: 600;
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, #c9a84c, #e8c870);
+    color: #1a1208;
+    border: none;
+  }
+  .btn-gold:hover {
+    background: linear-gradient(135deg, #e8c870, #f0d880);
+    box-shadow: 0 4px 20px rgba(200,160,60,0.4);
+  }
+  .btn-outline {
+    background: transparent;
+    color: #c9a84c;
+    border: 1px solid #c9a84c;
+  }
+  .btn-outline:hover {
+    background: rgba(180,140,60,0.1);
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: rgba(180,140,60,0.2);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 16px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #c9a84c, #e8c870);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  /* ─── FINAL BANNER ─── */
+  #final-banner {
+    display: none;
+    text-align: center;
+    margin-top: 20px;
+    animation: fadeIn 1s ease;
+  }
+  #final-banner p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    font-style: italic;
+    color: #f0d080;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes sparkle {
+    0%,100% { text-shadow: 0 0 10px #f0d080; }
+    50% { text-shadow: 0 0 30px #f0d080, 0 0 60px #c9a84c; }
+  }
+
+  .divider {
+    width: 60px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #c9a84c, transparent);
+    margin: 10px auto;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="subtitle">17 апреля 2026 · Grand Palace Riga</div>
+  <h1>РУСЛАН & КСЕНИЯ</h1>
+  <div class="hearts">♡ &nbsp; ♡ &nbsp; ♡</div>
+</header>
+
+<div class="main-wrap">
+  <div id="grid-container">
+    <table id="crossword-grid"></table>
+  </div>
+
+  <div class="clues-panel">
+    <div class="clues-section">
+      <div class="clues-title">По горизонтали</div>
+      <div id="clues-across"></div>
+    </div>
+    <div class="clues-section">
+      <div class="clues-title">По вертикали</div>
+      <div id="clues-down"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-gold" onclick="revealNext()">▶ Открыть следующее слово</button>
+      <button class="btn btn-outline" onclick="revealAll()">Открыть все ответы</button>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+    <div id="final-banner">
+      <div class="divider"></div>
+      <p>Горько! 🥂</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+// CROSSWORD DATA
+// Grid: 12 rows × 15 cols  (row 0-11, col 0-14)
+// ──────────────────────────────────────────────
+
+const ROWS = 12;
+const COLS = 15;
+
+// [id, word, row, col, direction, clue, number_label]
+const words = [
+  { id: 0, word: "МАЛЬДИВЫ",  row: 0, col: 7,  dir: "V", num: 1,  clue: "Куда летят в медовый месяц" },
+  { id: 1, word: "ВОТСАП",    row: 1, col: 3,  dir: "H", num: 2,  clue: "Где чаще всего переписываются" },
+  { id: 2, word: "ЛАТВИЯ",    row: 1, col: 14, dir: "V", num: 3,  clue: "Страна, где было сделано предложение" },
+  { id: 3, word: "ЗОЛОТО",    row: 2, col: 2,  dir: "V", num: 4,  clue: "Металл, из которого сделаны кольца" },
+  { id: 4, word: "КОФЕ",      row: 3, col: 6,  dir: "V", num: 5,  clue: "Напиток на первой встрече" },
+  { id: 5, word: "ДЕТЕКТИВ",  row: 4, col: 7,  dir: "H", num: 6,  clue: "Любимый жанр кино" },
+  { id: 6, word: "КСЮША",     row: 4, col: 11, dir: "V", num: 7,  clue: "Кто первым сказал «я люблю тебя»" },
+  { id: 7, word: "РИГА",      row: 5, col: 4,  dir: "V", num: 8,  clue: "Город первого свидания" },
+  { id: 8, word: "ПЕТРИЩЕВЫ", row: 6, col: 0,  dir: "H", num: 9,  clue: "Фамилия молодой семьи" },
+  { id: 9, word: "РУСЛАН",    row: 6, col: 3,  dir: "V", num: 10, clue: "Кто чаще делает комплименты" },
+  { id: 10,word: "МАЙ",       row: 9, col: 5,  dir: "V", num: 11, clue: "Месяц знакомства" },
+  { id: 11,word: "ЛАЗАНЬЯ",   row: 10,col: 2,  dir: "H", num: 12, clue: "Фирменное блюдо жениха" },
+];
+
+// Build cell map: grid[r][c] = { letter, wordIds: [] }
+const grid = Array.from({length: ROWS}, () => Array.from({length: COLS}, () => null));
+const cellNumbers = {}; // "r,c" -> number label
+
+words.forEach(w => {
+  for (let i = 0; i < w.word.length; i++) {
+    const r = w.dir === "H" ? w.row : w.row + i;
+    const c = w.dir === "H" ? w.col + i : w.col;
+    if (!grid[r][c]) {
+      grid[r][c] = { letter: w.word[i], wordIds: [] };
+    }
+    grid[r][c].wordIds.push(w.id);
+  }
+  // Mark start cell number
+  const key = w.row + "," + w.col;
+  if (!cellNumbers[key]) cellNumbers[key] = [];
+  cellNumbers[key].push(w.num);
+});
+
+// ──────────────────────────────────────────────
+// BUILD TABLE
+// ──────────────────────────────────────────────
+const table = document.getElementById('crossword-grid');
+
+for (let r = 0; r < ROWS; r++) {
+  const tr = document.createElement('tr');
+  for (let c = 0; c < COLS; c++) {
+    const td = document.createElement('td');
+    if (grid[r][c]) {
+      td.className = 'cell';
+      td.id = `cell-${r}-${c}`;
+      // Number label
+      const key = r + "," + c;
+      if (cellNumbers[key]) {
+        const num = document.createElement('span');
+        num.className = 'num';
+        num.textContent = cellNumbers[key].join('/');
+        td.appendChild(num);
+      }
+      // Letter span
+      const span = document.createElement('span');
+      span.className = 'letter';
+      span.textContent = grid[r][c].letter;
+      td.appendChild(span);
+    } else {
+      td.className = 'empty';
+    }
+    tr.appendChild(td);
+  }
+  table.appendChild(tr);
+}
+
+// ──────────────────────────────────────────────
+// BUILD CLUE LISTS
+// ──────────────────────────────────────────────
+const acrossDiv = document.getElementById('clues-across');
+const downDiv = document.getElementById('clues-down');
+
+words.forEach(w => {
+  const div = document.createElement('div');
+  div.className = 'clue-item';
+  div.id = `clue-${w.id}`;
+  div.onclick = () => revealWord(w.id);
+  div.innerHTML = `
+    <span class="clue-num">${w.num}${w.dir === "H" ? "→" : "↓"}</span>
+    <span class="clue-text">${w.clue} <em style="color:#8a7040;font-size:0.75em;">(${w.word.length} букв)</em></span>
+  `;
+  (w.dir === "H" ? acrossDiv : downDiv).appendChild(div);
+});
+
+// ──────────────────────────────────────────────
+// REVEAL LOGIC
+// ──────────────────────────────────────────────
+const revealed = new Set();
+let currentHighlight = null;
+let revealQueue = [...words.map(w => w.id)];
+
+function getCells(wordId) {
+  const w = words[wordId];
+  const cells = [];
+  for (let i = 0; i < w.word.length; i++) {
+    const r = w.dir === "H" ? w.row : w.row + i;
+    const c = w.dir === "H" ? w.col + i : w.col;
+    cells.push({r, c});
+  }
+  return cells;
+}
+
+function revealWord(wordId) {
+  const w = words[wordId];
+  if (revealed.has(wordId)) return;
+
+  // Clear previous highlight
+  if (currentHighlight !== null) {
+    getCells(currentHighlight).forEach(({r,c}) => {
+      const td = document.getElementById(`cell-${r}-${c}`);
+      if (td) td.classList.remove('highlight');
+    });
+  }
+
+  // Highlight and reveal
+  getCells(wordId).forEach(({r,c}, i) => {
+    const td = document.getElementById(`cell-${r}-${c}`);
+    if (!td) return;
+    td.classList.add('highlight');
+    setTimeout(() => td.classList.add('revealed'), i * 80);
+  });
+
+  currentHighlight = wordId;
+  revealed.add(wordId);
+
+  // Mark clue as done
+  const clueEl = document.getElementById(`clue-${wordId}`);
+  if (clueEl) {
+    clueEl.classList.add('done');
+    clueEl.classList.remove('active');
+  }
+
+  // Remove from queue
+  const idx = revealQueue.indexOf(wordId);
+  if (idx > -1) revealQueue.splice(idx, 1);
+
+  updateProgress();
+  if (revealed.size === words.length) showFinal();
+}
+
+function revealNext() {
+  if (revealQueue.length === 0) { revealAll(); return; }
+  // Highlight current to answer
+  const nextId = revealQueue[0];
+  const clueEl = document.getElementById(`clue-${nextId}`);
+  if (clueEl) {
+    document.querySelectorAll('.clue-item.active').forEach(el => el.classList.remove('active'));
+    clueEl.classList.add('active');
+    clueEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  revealWord(nextId);
+}
+
+function revealAll() {
+  [...revealQueue].forEach(id => revealWord(id));
+}
+
+function updateProgress() {
+  const pct = (revealed.size / words.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function showFinal() {
+  document.getElementById('final-banner').style.display = 'block';
+}
+</script>
+</body>
+</html>
